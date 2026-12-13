@@ -142,8 +142,11 @@ limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
 case "$limit" in '' | max | *[!0-9]*) limit= ;; esac
 heap=
 if [ -n "$limit" ]; then
-  # Leave room for nginx and the kernel's share; the broker itself idles at a few MB.
-  heap=$(( (limit - 48 * 1024 * 1024) / 100 * 85 ))
+  # Saving the database to the volume (every autosave and at shutdown) takes about as
+  # much memory again as the data being saved: at 85% of a 0.5 GB limit a full broker
+  # was killed mid-save (2.1.4 on Railway). So the heap gets 45% of what is left after
+  # nginx and the rest of the container; the broker itself idles at a few MB.
+  heap=$(( (limit - 64 * 1024 * 1024) / 100 * 45 ))
   [ "$heap" -lt $((32 * 1024 * 1024)) ] && heap=$((32 * 1024 * 1024))
 fi
 
