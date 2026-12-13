@@ -246,6 +246,12 @@ if [ -n "$stopping" ]; then
   [ -n "$npid" ] && wait "$npid" 2>/dev/null
   exit "$rc"
 fi
+oom=$(grep '^oom_kill ' /sys/fs/cgroup/memory.events 2>/dev/null | cut -d' ' -f2)
+if [ "$rc" = 137 ] || [ "${oom:-0}" != 0 ]; then
+  log "the broker was killed (exit code $rc, out-of-memory kills in this container: ${oom:-unknown}); give the service more memory or keep less retained data"
+else
+  log "the broker exited with code $rc"
+fi
 [ -n "$npid" ] && kill -TERM "$npid" 2>/dev/null && wait "$npid" 2>/dev/null
 if [ $(( $(date +%s) - started )) -lt 60 ]; then
   notice "The broker stopped right after starting (exit code $rc)."
